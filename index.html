@@ -153,7 +153,10 @@ async function init() {
     $('#ui').hidden = false; show('street'); requestAnimationFrame(tick);
     document.querySelectorAll('#lift button').forEach(b => b.onclick = () => show(b.dataset.v)); $('#swap').onclick = () => show(big === 'street' ? 'sky' : 'street'); $('#bPlaces').onclick = openPlaces; $('#shade').onclick = closeSheet;
     find({ pano: s.pano }).then(d => card(s.n, when(d) || s.p)); say(HOW, 8000);
-    setTimeout(() => { if (refused) return; $('#load').style.opacity = 0; setTimeout(() => { if (!refused) $('#load').hidden = true; }, 650); }, 900);
+    // the cover stays until the first street photo has arrived (at most 9 seconds), so nobody sees a black screen
+    const photo = () => performance.getEntriesByType('resource').filter(e => /streetviewpixels/.test(e.name)).length >= 4, t0 = Date.now();
+    const lift = () => { if (refused) return; if (!photo() && Date.now() - t0 < 9000) return setTimeout(lift, 150); setTimeout(() => { if (refused) return; $('#load').style.opacity = 0; setTimeout(() => { if (!refused) $('#load').hidden = true; }, 650); }, 400); };
+    setTimeout(lift, 300);
     window.village = { pano, map, step, go, show, state: () => ({ big, pano: pano.getPano(), at: pano.getPosition() && pano.getPosition().toUrlValue(6), h: pano.getPov().heading, links: (pano.getLinks() || []).length }) };
   } catch (e) { console.error(e); fail('The village did not open. Check the internet and open the page again.'); }
 }
