@@ -104,8 +104,8 @@ const HOW = matchMedia('(pointer: coarse)').matches ? 'Push toward an orange dot
 
 // ---------- walking: photo to photo along Google's own links; steer.js decides what a push means ----------
 const links = () => (pano.getLinks() || []).filter(l => l && l.pano);
-let dir, face, mine = false, stopped = false;      // dir = the way you are walking; face = the way the view turns while you walk
-const setPov = v => { mine = true; pano.setPov(v); mine = false; };
+let dir, face, stopped = false;      // dir = the way you are walking; face = the way the view turns while you walk
+const setPov = v => pano.setPov(v);
 function walk(s) { busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; pano.setPano(s.go); }
 function blocked() {
   stopped = true; const h = pano.getPov().heading, l = links().sort((a, b) => Math.abs(wrap(a.heading - h)) - Math.abs(wrap(b.heading - h)))[0]; $('#hint').hidden = true;
@@ -172,7 +172,7 @@ async function init() {
     if (refused || document.querySelector('#gmap .gm-err-container')) return fail(CLOSED);
     pano = new StreetViewPanorama($('#street'), { pano: s.pano, pov: { heading: s.h, pitch: 4 }, zoom: 0, disableDefaultUI: true, linksControl: true, clickToGo: false, scrollwheel: true, showRoadLabels: false, motionTracking: false, motionTrackingControl: true, motionTrackingControlOptions: { position: google.maps.ControlPosition.LEFT_CENTER } });
     cover = new StreetViewCoverageLayer(); me = new Tag(new google.maps.LatLng(s), '<svg viewBox="0 0 44 44"><path d="M22 3 32 19H12z" fill="#ff8a1f" stroke="#fff" stroke-width="2"/><circle cx="22" cy="24" r="9" fill="#ff8a1f" stroke="#fff" stroke-width="3"/></svg>'); me.setMap(map); pin();
-    const turn = () => me.el.style.transform = `rotate(${pano.getPov().heading}deg)`; pano.addListener('pov_changed', () => { if (!mine) dir = face = undefined; turn(); dots(); you(); }); turn();
+    const turn = () => me.el.style.transform = `rotate(${pano.getPov().heading}deg)`; pano.addListener('pov_changed', () => { turn(); dots(); you(); }); $('#street').addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') dir = face = undefined; }, true); turn();
     pano.addListener('position_changed', () => { const p = pano.getPosition(); if (!p) return; me.at = p; me.draw(); if (big === 'street') map.setCenter(p); you(); });
     pano.addListener('links_changed', () => { busy = false; dots(); }); pano.addListener('status_changed', () => { busy = false; if (pano.getStatus() !== 'OK') go({ ...s, pano: null }); });
     map.addListener('click', e => big === 'sky' && tapped({ lat: e.latLng.lat(), lng: e.latLng.lng() }));
