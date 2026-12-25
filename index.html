@@ -130,14 +130,18 @@ let last = 0; function tick(now) {
 }
 
 // ---------- open ----------
-window.gm_authFailure = () => fail("Google's pictures are not switched on for this page yet.");
+let refused = false;
+window.gm_authFailure = () => { refused = true; fail("Google's pictures are not available right now. Please try again tomorrow."); };
 async function init() {
   try {
     const [{ StreetViewPanorama, StreetViewService, StreetViewCoverageLayer }, { Map, OverlayView }] = await Promise.all([google.maps.importLibrary('streetView'), google.maps.importLibrary('maps'), google.maps.importLibrary('geometry')]);
     const s = PLACES[0]; svc = new StreetViewService();
     Tag = class extends OverlayView { constructor(at, svg) { super(); this.at = at; this.el = document.createElement('div'); this.el.className = 'me'; this.el.innerHTML = svg; } onAdd() { this.getPanes().floatPane.append(this.el); } draw() { const p = this.getProjection() && this.getProjection().fromLatLngToDivPixel(this.at); if (p) { this.el.style.left = p.x + 'px'; this.el.style.top = p.y + 'px'; } } onRemove() { this.el.remove(); } };
-    pano = new StreetViewPanorama($('#street'), { pano: s.pano, pov: { heading: s.h, pitch: 4 }, zoom: 0, disableDefaultUI: true, linksControl: true, clickToGo: true, scrollwheel: true, showRoadLabels: false, motionTracking: false, motionTrackingControl: true, motionTrackingControlOptions: { position: google.maps.ControlPosition.LEFT_CENTER } });
     map = new Map($('#sky'), { center: s, zoom: 19, mapTypeId: 'satellite', tilt: 0, disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, maxZoom: 21, minZoom: 15 });
+    // Google's daily limit counts map loads only: no map today means no street photo either
+    await new Promise(r => { google.maps.event.addListenerOnce(map, 'tilesloaded', r); setTimeout(r, 4000); });
+    if (refused || document.querySelector('#sky .gm-err-container')) return fail('Closed for today. The village opens again tomorrow.');
+    pano = new StreetViewPanorama($('#street'), { pano: s.pano, pov: { heading: s.h, pitch: 4 }, zoom: 0, disableDefaultUI: true, linksControl: true, clickToGo: true, scrollwheel: true, showRoadLabels: false, motionTracking: false, motionTrackingControl: true, motionTrackingControlOptions: { position: google.maps.ControlPosition.LEFT_CENTER } });
     cover = new StreetViewCoverageLayer(); me = new Tag(new google.maps.LatLng(s), '<svg viewBox="0 0 44 44"><path d="M22 3 32 19H12z" fill="#ff8a1f" stroke="#fff" stroke-width="2"/><circle cx="22" cy="24" r="9" fill="#ff8a1f" stroke="#fff" stroke-width="3"/></svg>'); me.setMap(map); pin();
     const turn = () => me.el.style.transform = `rotate(${pano.getPov().heading}deg)`; pano.addListener('pov_changed', turn); turn();
     pano.addListener('position_changed', () => { const p = pano.getPosition(); if (!p) return; me.at = p; me.draw(); if (big === 'street') map.setCenter(p); });
@@ -150,7 +154,9 @@ async function init() {
     window.village = { pano, map, step, go, show, state: () => ({ big, pano: pano.getPano(), at: pano.getPosition() && pano.getPosition().toUrlValue(6), h: pano.getPov().heading, links: (pano.getLinks() || []).length }) };
   } catch (e) { console.error(e); fail('The village did not open. Check the internet and open the page again.'); }
 }
+function opened() { const day = new Date().toDateString(), o = store.get('bhungarni-opens'), n = o && o.day === day ? o.n + 1 : 1; store.set('bhungarni-opens', { day, n }); return n; }
 if (!window.MAPS_KEY && !window.MAPS_SRC) fail('Almost ready. The real photos are being switched on.');
+else if (opened() > 40) fail('Closed for today on this phone. The village opens again tomorrow.');
 else { const g = document.createElement('script'); g.src = window.MAPS_SRC || `https://maps.googleapis.com/maps/api/js?key=${window.MAPS_KEY}&v=quarterly&loading=async&callback=init`; g.async = true; g.onerror = () => fail('The village did not open. Check the internet and open the page again.'); document.head.append(g); }
 </script>
 </body>
