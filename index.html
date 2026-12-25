@@ -82,7 +82,8 @@ const HOW = matchMedia('(pointer: coarse)').matches ? 'Left thumb walks and turn
 
 // ---------- walking: photo to photo along Google's own links ----------
 function step(want) {            // want = compass direction to walk in
-  if (busy) return false; const links = (pano.getLinks() || []).filter(l => l && l.pano); let best = null, off = 62;
+  if (busy) return false; const links = (pano.getLinks() || []).filter(l => l && l.pano); let best = null, off = 90;   // facing a wall still follows the nearer end of the lane
+ 
   for (const l of links) { const d = Math.abs(wrap(l.heading - want)); if (d < off) { off = d; best = l; } }
   if (!best) return false;
   busy = true; clearTimeout(step.t); step.t = setTimeout(() => busy = false, 2500); step.head = best.heading; step.back = Math.abs(wrap(best.heading - pano.getPov().heading)) > 90; pano.setPano(best.pano); return true;
