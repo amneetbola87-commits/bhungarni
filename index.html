@@ -74,7 +74,7 @@ const fail = m => { $('#load').hidden = false; $('#load').style.opacity = 1; $('
 let pano, map, svc, me, cover, big = 'street', home = store.get('bhungarni-home-spot'), hop = 0, busy = false;
 
 let hintT; function say(m, ms = 4500) { const h = $('#hint'); h.textContent = m; h.hidden = false; h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = 0; hintT = setTimeout(() => h.hidden = true, 420); }, ms); }
-let cardT; function card(title, sub, buttons = [], ms = 9000) { const c = $('#here'); c.textContent = ''; const s = document.createElement('strong'), e = document.createElement('em'); s.textContent = title; e.textContent = sub; c.append(s, e); for (const [t, f, main] of buttons) { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = f; c.append(b); } c.hidden = false; clearTimeout(cardT); if (ms) cardT = setTimeout(() => c.hidden = true, ms); }
+let cardT; function card(title, sub, buttons = [], ms = 9000) { const c = $('#here'); c.dataset.kind = ''; c.textContent = ''; const s = document.createElement('strong'), e = document.createElement('em'); s.textContent = title; e.textContent = sub; c.append(s, e); for (const [t, f, main] of buttons) { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = f; c.append(b); } c.hidden = false; clearTimeout(cardT); if (ms) cardT = setTimeout(() => c.hidden = true, ms); }
 
 // which picture is large; from above there are two layers: the drawn village and Google's satellite photo
 let layer = store.get('bhungarni-layer') === 'photo' ? 'photo' : 'drawn', drawn = null, drawnState = 'none', ahead = 0;
@@ -106,11 +106,11 @@ const HOW = matchMedia('(pointer: coarse)').matches ? 'Push toward an orange dot
 const links = () => (pano.getLinks() || []).filter(l => l && l.pano);
 let dir, face, stopped = false;      // dir = the way you are walking; face = the way the view turns while you walk
 const setPov = v => pano.setPov(v);
-function walk(s) { busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; pano.setPano(s.go); }
+function walk(s) { if ($('#here').dataset.kind === 'stop') $('#here').hidden = true; busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; pano.setPano(s.go); }
 function blocked() {
   stopped = true; const h = pano.getPov().heading, l = links().sort((a, b) => Math.abs(wrap(a.heading - h)) - Math.abs(wrap(b.heading - h)))[0]; $('#hint').hidden = true;
   $('#dots').classList.remove('ask'); void $('#dots').offsetWidth; $('#dots').classList.add('ask');
-  card('No street photos this way', 'Google did not drive here. Push toward an orange dot to walk.', [['Look at it from above', () => show('sky', 28), true], ...(l ? [['Turn me to the lane', () => { $('#here').hidden = true; face = l.heading; }]] : [])], 9000);
+  card('No street photos this way', 'Google did not drive here. Push toward an orange dot to walk.', [['Look at it from above', () => show('sky', 28), true], ...(l ? [['Turn me to the lane', () => { $('#here').hidden = true; face = l.heading; }]] : [])], 9000); $('#here').dataset.kind = 'stop';
 }
 function dots() { const h = pano.getPov().heading, e = $('#dots'), L = links(); while (e.children.length < L.length) e.append(document.createElement('b')); while (e.children.length > L.length) e.lastChild.remove(); L.forEach((l, i) => { const a = (l.heading - h) * rad, r = $('#stick').clientWidth * .395; e.children[i].style.transform = `translate(${(Math.sin(a) * r).toFixed(1)}px,${(-Math.cos(a) * r).toFixed(1)}px)`; }); }
 async function find(req) { try { const r = await svc.getPanorama(req); return r.data; } catch { return null; } }
