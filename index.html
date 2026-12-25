@@ -131,7 +131,9 @@ let last = 0; function tick(now) {
 }
 
 // ---------- open ----------
-let refused = false;
+let refused = false; const CLOSED = 'Closed for today. The village opens again tomorrow.';
+// Google reports a used-up daily limit only as a console error; the limit covers the street photos and the map
+const tell = console.error; console.error = (...a) => { tell(...a); if (/exceeded your request quota|OverQuota/.test(String(a[0]))) { refused = true; fail(CLOSED); } };
 window.gm_authFailure = () => { refused = true; fail("Google's pictures are not available right now. Please try again tomorrow."); };
 async function init() {
   try {
@@ -139,9 +141,9 @@ async function init() {
     const s = PLACES[0]; svc = new StreetViewService();
     Tag = class extends OverlayView { constructor(at, svg) { super(); this.at = at; this.el = document.createElement('div'); this.el.className = 'me'; this.el.innerHTML = svg; } onAdd() { this.getPanes().floatPane.append(this.el); } draw() { const p = this.getProjection() && this.getProjection().fromLatLngToDivPixel(this.at); if (p) { this.el.style.left = p.x + 'px'; this.el.style.top = p.y + 'px'; } } onRemove() { this.el.remove(); } };
     map = new Map($('#sky'), { center: s, zoom: 19, mapTypeId: 'satellite', tilt: 0, disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, maxZoom: 21, minZoom: 15 });
-    // Google's daily limit counts map loads only: no map today means no street photo either
+    // map first: if Google refuses it, the street photo is never asked for
     await new Promise(r => { google.maps.event.addListenerOnce(map, 'tilesloaded', r); setTimeout(r, 4000); });
-    if (refused || document.querySelector('#sky .gm-err-container')) return fail('Closed for today. The village opens again tomorrow.');
+    if (refused || document.querySelector('#sky .gm-err-container')) return fail(CLOSED);
     pano = new StreetViewPanorama($('#street'), { pano: s.pano, pov: { heading: s.h, pitch: 4 }, zoom: 0, disableDefaultUI: true, linksControl: true, clickToGo: true, scrollwheel: true, showRoadLabels: false, motionTracking: false, motionTrackingControl: true, motionTrackingControlOptions: { position: google.maps.ControlPosition.LEFT_CENTER } });
     cover = new StreetViewCoverageLayer(); me = new Tag(new google.maps.LatLng(s), '<svg viewBox="0 0 44 44"><path d="M22 3 32 19H12z" fill="#ff8a1f" stroke="#fff" stroke-width="2"/><circle cx="22" cy="24" r="9" fill="#ff8a1f" stroke="#fff" stroke-width="3"/></svg>'); me.setMap(map); pin();
     const turn = () => me.el.style.transform = `rotate(${pano.getPov().heading}deg)`; pano.addListener('pov_changed', turn); turn();
@@ -151,7 +153,7 @@ async function init() {
     $('#ui').hidden = false; show('street'); requestAnimationFrame(tick);
     document.querySelectorAll('#lift button').forEach(b => b.onclick = () => show(b.dataset.v)); $('#swap').onclick = () => show(big === 'street' ? 'sky' : 'street'); $('#bPlaces').onclick = openPlaces; $('#shade').onclick = closeSheet;
     find({ pano: s.pano }).then(d => card(s.n, when(d) || s.p)); say(HOW, 8000);
-    setTimeout(() => { $('#load').style.opacity = 0; setTimeout(() => $('#load').hidden = true, 650); }, 900);
+    setTimeout(() => { if (refused) return; $('#load').style.opacity = 0; setTimeout(() => { if (!refused) $('#load').hidden = true; }, 650); }, 900);
     window.village = { pano, map, step, go, show, state: () => ({ big, pano: pano.getPano(), at: pano.getPosition() && pano.getPosition().toUrlValue(6), h: pano.getPov().heading, links: (pano.getLinks() || []).length }) };
   } catch (e) { console.error(e); fail('The village did not open. Check the internet and open the page again.'); }
 }
