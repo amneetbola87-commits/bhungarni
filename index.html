@@ -124,7 +124,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 // ---------- looking down ----------
 function tapped(p, house) {
   const save = () => { home = p; store.set('bhungarni-home-spot', home); pin(); card('Our house', 'ਸਾਡਾ ਘਰ. Saved on this phone.'); };
-  card(house ? 'This house' : 'This spot', layer === 'photo' ? 'Real satellite photo' : 'Drawn from maps', [...(house ? [['Look down into it', () => drawn.into(house), true]] : []), ['See the real street photo', () => go(p), !house], ['This is our house', save]], 0);
+  const rest = [['See the real street photo', () => go(p)], ['This is our house', save]], from = layer === 'photo' ? 'Real satellite photo' : 'Drawn from maps';
+  if (house) card('This house', from, [['Look down into it', () => { drawn.into(house); card('This house', from, rest, 0); }, true], ...rest], 0); else card('This spot', from, rest, 0);
 }
 let homeMark; function pin() { if (homeMark) homeMark.setMap(null); homeMark = home ? new Tag(new google.maps.LatLng(home), '<svg viewBox="0 0 44 44"><path d="M22 6 6 20h5v16h22V20h5z" fill="#d9690b" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>') : null; if (homeMark) homeMark.setMap(map); if (drawn) drawn.home(home); }
 let Tag;

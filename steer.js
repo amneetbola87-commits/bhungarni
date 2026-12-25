@@ -9,7 +9,7 @@
     const near = (to, within) => { let best = null, off = within; for (const l of links) { const d = Math.abs(wrap(l.heading - to)); if (d <= off) { off = d; best = l; } } return best; };
     if (side <= 60) {
       let go = near(want, 35);                                                          // a photo lies the way you push
-      if (!go && dir !== undefined && Math.abs(wrap(want - dir)) < 60) go = near(dir, 50);   // already walking: stay on the bend of the same lane
+      if (!go && dir !== undefined && Math.abs(wrap((y > 0 ? h : h + 180) - dir)) < 60) go = near(dir, 50);   // already walking: stay on the same lane round its bends
       if (go) return { go: go.pano, heading: go.heading, back: Math.abs(wrap(go.heading - h)) > 90 };
     }
     if (side > 50) return { turn: x };
