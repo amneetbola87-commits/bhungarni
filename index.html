@@ -120,7 +120,7 @@ stick.addEventListener('pointermove', e => { if (e.pointerId === sid) sm(e); });
 for (const t of ['pointerup', 'pointercancel']) stick.addEventListener(t, e => { if (e.pointerId === sid) { sid = null; jx = jy = 0; knob.style.transform = ''; } });
 addEventListener('keydown', e => { if (e.key === 'Escape') return closeSheet(); if (/^Arrow/.test(e.key)) { keys.add(e.key); e.preventDefault(); e.stopPropagation(); } }, true); addEventListener('keyup', e => keys.delete(e.key), true); addEventListener('blur', () => keys.clear());
 let last = 0; function tick(now) {
-  requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!$('#shade').hidden) return;
+  requestAnimationFrame(tick); const dt = Math.min(.25, (now - last) / 1000); last = now; if (!$('#shade').hidden) return;
   const x = jx + (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), y = jy + (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0); if (Math.hypot(x, y) < .12) { hop = Math.min(hop, now); return; }
   if (big === 'sky') { map.panBy(x * 420 * dt, -y * 420 * dt); return; }
   const v = pano.getPov(); let h = v.heading;
