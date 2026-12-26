@@ -73,7 +73,7 @@ function pickAt(px, py) {
 
 // ---------- names ----------
 let labs = []; const lv = new T.Vector3();
-function labels() { $('#labs').textContent = ''; labs = []; const add = (t, x, y, z, f, c = '') => { const b = document.createElement('button'); b.className = c; b.textContent = t; b.onclick = f; $('#labs').append(b); labs.push({ b, p: new T.Vector3(x, y, z) }); }; for (const s of D.stops) { const g = s.k === 'gurdwara'; add(out.drawnName ? out.drawnName(s.pano) : s.k, g ? 0 : s.x, g ? 22 : 5, g ? 0 : s.z, () => out.drawnPlace && out.drawnPlace(s.pano)); } if (home) add('Our house', home[0], 8, home[1], () => { S.x = home[0]; S.z = home[1]; S.h = 24; dirty = true; }, 'home'); dirty = true; }
+function labels() { $('#labs').textContent = ''; labs = []; const add = (t, x, y, z, f, c = '') => { const b = document.createElement('button'); b.className = c; b.textContent = t; b.onclick = f; $('#labs').append(b); labs.push({ b, p: new T.Vector3(x, y, z) }); }; for (const s of D.stops) { const g = s.k === 'gurdwara'; add(out.drawnName ? out.drawnName(s.pano) : s.k, g ? 0 : s.x, g ? 22 : 5, g ? 0 : s.z, () => out.drawnPlace && out.drawnPlace(s.pano)); } if (home) add('Our house', home[0], 8, home[1], () => out.drawnHome ? out.drawnHome() : api.over(toLL(...home)), 'home'); dirty = true; }
 function placeLabels() { for (const l of labs) { lv.copy(l.p).project(cam); const x = (lv.x + 1) / 2 * wide, y = (1 - lv.y) / 2 * tall, w = l.b.offsetWidth || 90, ok = big && cur.h > 32 && lv.z < 1 && x > w / 2 + 6 && x < wide - w / 2 - 6 && y > 130 && y < tall - 30 && !(x > wide - 150 - w / 2 && (y < 224 || y > tall - 230)) && !(x < 185 + w / 2 && y > tall - 235); l.b.style.visibility = ok ? 'visible' : 'hidden'; if (ok) l.b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } }
 
 // ---------- every frame: nothing is drawn while nothing moves ----------
@@ -99,6 +99,8 @@ const api = window.drawn = {
   show(v) { live = v; dirty = true; },
   slide(x, y, dt) { const v = S.h * .75 * dt, s = Math.sin(S.yaw), c = Math.cos(S.yaw); S.x += (s * y + c * x) * v; S.z += (-c * y + s * x) * v; edge(); dirty = true; },
   into(id) { const h = W.H[id - 1]; if (!h) return; const y = W.yardBy.get(h.o); S.x = y ? (y[0] + h.x) / 2 : h.x; S.z = y ? (y[1] + h.z) / 2 : h.z; S.h = clamp((wide < tall ? 22 : 16) + h.rim * 1.2, 16, 34); S.p = -62 * R; dirty = true; },
+  // straight over one house: look down into it, with an orange line round it
+  over(p) { const [x, z] = toXZ(p); let b = null, bd = 9; const id = W.houseAt(x, z); if (id) b = W.H[id - 1]; else for (const h of W.H) { const q = Math.hypot(h.x - x, h.z - z); if (q < bd) { bd = q; b = h; } } setOutline(b); if (b) api.into(b.id); else { S.x = x; S.z = z; S.h = 34; } S.h = Math.max(S.h, 34); S.p = -80 * R; S.yaw = 0; dirty = true; },
   home(p) { home = p ? toXZ(p) : null; labels(); },
   info: () => ({ big, live, frames, quality, ms: api.ms, x: +cur.x.toFixed(1), z: +cur.z.toFixed(1), h: +cur.h.toFixed(1), me: [+me.x.toFixed(1), +me.z.toFixed(1)], tris: gl.info.render.triangles }), toXZ, toLL, S, W: () => W
 };
