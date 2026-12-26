@@ -147,6 +147,6 @@
     if (st.kirtan || st.sounds) addEventListener('pointerdown', sound, { once: true });
     drawKids();
   }
-  window.ronak = { start, view: drawKids, shop: openShop, sheet: openSheet, state: () => ({ ...st, audio: ac ? ac.state : 'none', level: (() => { if (!meter) return 0; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); return +Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length).toFixed(4); })(), kids: kids.querySelectorAll('svg > g').length }) };
+  window.ronak = { start, view: drawKids, shop: openShop, sheet: openSheet, state: () => ({ ...st, audio: ac ? ac.state : 'none', kirtanGain: kg ? +kg.gain.value.toFixed(3) : 0, level: (() => { if (!meter) return 0; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); return +Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length).toFixed(4); })(), kids: kids.querySelectorAll('svg > g').length }) };
   if (window.village) start();
 })();
