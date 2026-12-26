@@ -53,10 +53,10 @@
       if (nextT < now) { nextT = now + .1; beat = 0; }
       while (nextT < now + .5) {
         const b = beat % 32, t = nextT, k = THEKA[b % 8];
-        if (b === 0) { reed(-12, t, 32 * BEAT, .12); reed(-5, t, 32 * BEAT, .07); }
-        for (const [s, n, d] of NOTES) if (s === b) reed(n, t, d * BEAT, .22);
-        if (k === 'dha' || k === 'ge' || k === 'dhi') tone(kg, 'sine', 150, 70, t, .32, k === 'ge' ? .5 : .7);
-        if (k === 'ka') slap(t, .25); else if (k !== 'ge') tone(kg, 'triangle', SA * 2, 0, t, .14, k === 'ti' ? .12 : .22);
+        if (b === 0) { reed(-12, t, 32 * BEAT, .22); reed(-5, t, 32 * BEAT, .12); }
+        for (const [s, n, d] of NOTES) if (s === b) reed(n, t, d * BEAT, .5);
+        if (k === 'dha' || k === 'ge' || k === 'dhi') tone(kg, 'sine', 150, 70, t, .32, k === 'ge' ? .2 : .28);
+        if (k === 'ka') slap(t, .08); else if (k !== 'ge') tone(kg, 'triangle', SA * 2, 0, t, .14, k === 'ti' ? .05 : .1);
         beat++; nextT += BEAT;
       }
     }
