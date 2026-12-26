@@ -110,25 +110,31 @@ const HOW = matchMedia('(pointer: coarse)').matches ? 'Push toward an orange dot
 // ---------- walking: photo to photo along Google's own links; steer.js decides what a push means ----------
 const links = () => (pano.getLinks() || []).filter(l => l && l.pano);
 let dir, face, stopped = false;      // dir = the way you are walking; face = the way the view turns while you walk
-const CLOSE = 3; let lean = null;   // lean = moving closer inside the same photo, toward where you pushed; the place never changes
+const MAXIN = 1.5; let lean = null, inBy = 0, base = 0;   // lean = moving closer inside the same photo, toward where you pushed; the place never changes. inBy = how far in, on top of the zoom Google gave (base)
 function closer(x, y, dt, now) {
-  const z = pano.getZoom() || 0, a = Math.atan2(x, y) / rad, v = pano.getPov();
+  const a = Math.atan2(x, y) / rad, v = pano.getPov();
   if (lean && (y < .25 || Math.abs(wrap(a - lean.a)) > 25)) lean = null;
-  if (lean) { const d = wrap(lean.to - v.heading), k = Math.min(1, dt * 2.4); if (Math.abs(d) > .15 || Math.abs(v.pitch) > .2) setPov({ heading: v.heading + d * k, pitch: v.pitch * (1 - k) }); if (z < CLOSE) pano.setZoom(Math.min(CLOSE, z + dt * 1.15 * Math.min(1, Math.hypot(x, y)))); else if (!stopped) blocked(true); return true; }
-  if (y < -.3 && Math.abs(x) < -y && z > .02) { const o = z - dt * 1.9; pano.setZoom(o < .05 ? 0 : o); hop = now + 450; stopped = true; $('#here').hidden = true; return true; }   // pulling back steps out of the photo first
+  if (lean) {
+    const d = wrap(lean.to - v.heading), k = Math.min(1, dt * 2.4), top = Math.max(0, Math.min(MAXIN, 4.2 - base));
+    if (Math.abs(d) > .15 || Math.abs(v.pitch) > .2) setPov({ heading: v.heading + d * k, pitch: v.pitch * (1 - k) });
+    if (inBy < top) { inBy = Math.min(top, inBy + dt * .85 * Math.min(1, Math.hypot(x, y))); pano.setZoom(base + inBy); } else if (!stopped) blocked(true);
+    return true;
+  }
+  if (y < -.3 && Math.abs(x) < -y && inBy > 0) { inBy = Math.max(0, inBy - dt * 1.9); pano.setZoom(base + inBy); hop = now + 450; stopped = true; $('#here').hidden = true; return true; }   // pulling back steps out of the photo first
   return false;
 }
+const out = () => { if (inBy) pano.setZoom(base); inBy = 0; lean = null; };   // back to the zoom Google gave
 const setPov = v => pano.setPov(v);
-function walk(s) { if ($('#here').dataset.kind === 'stop') $('#here').hidden = true; busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; if (pano.getZoom()) pano.setZoom(0); pano.setPano(s.go); }
+function walk(s) { if ($('#here').dataset.kind === 'stop') $('#here').hidden = true; busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; inBy = 0; lean = null; pano.setPano(s.go); }
 function blocked(close) {
   stopped = true; const h = pano.getPov().heading, l = links().sort((a, b) => Math.abs(wrap(a.heading - h)) - Math.abs(wrap(b.heading - h)))[0]; $('#hint').hidden = true;
   $('#dots').classList.remove('ask'); void $('#dots').offsetWidth; $('#dots').classList.add('ask');
-  const ours = nearHome(h); card(close ? 'As close as this photo goes' : 'No street photos this way', close ? 'Google has no photos from in there. Pull the stick back to step out.' : 'Google did not drive here. Push toward an orange dot to walk.', [ours ? ['See our house from above', goHome, true] : ['Look at it from above', () => show('sky', 28), true], ...(l ? [['Turn me to the lane', () => { $('#here').hidden = true; pano.setZoom(0); face = l.heading; }]] : [])], 9000); $('#here').dataset.kind = 'stop';
+  const ours = nearHome(h); card(close ? 'As close as this photo goes' : 'No street photos this way', close ? 'Google has no photos from in there. Pull the stick back to step out.' : 'Google did not drive here. Push toward an orange dot to walk.', [ours ? ['See our house from above', goHome, true] : ['Look at it from above', () => show('sky', 28), true], ...(l ? [['Turn me to the lane', () => { $('#here').hidden = true; out(); face = l.heading; }]] : [])], 9000); $('#here').dataset.kind = 'stop';
 }
 function dots() { const h = pano.getPov().heading, e = $('#dots'), L = links(); while (e.children.length < L.length) e.append(document.createElement('b')); while (e.children.length > L.length) e.lastChild.remove(); L.forEach((l, i) => { const a = (l.heading - h) * rad, r = $('#stick').clientWidth * .395; e.children[i].style.transform = `translate(${(Math.sin(a) * r).toFixed(1)}px,${(-Math.cos(a) * r).toFixed(1)}px)`; }); }
 async function find(req) { try { const r = await svc.getPanorama(req); return r.data; } catch { return null; } }
 async function go(p) {
-  closeSheet(); busy = false; dir = face = undefined; lean = null; pano.setZoom(0); let d = p.pano && await find({ pano: p.pano }); if (!d) d = await find({ location: { lat: p.lat, lng: p.lng }, radius: 60, sources: [google.maps.StreetViewSource.OUTDOOR] });
+  closeSheet(); busy = false; dir = face = undefined; out(); let d = p.pano && await find({ pano: p.pano }); if (!d) d = await find({ location: { lat: p.lat, lng: p.lng }, radius: 60, sources: [google.maps.StreetViewSource.OUTDOOR] });
   if (!d) { if (big !== 'sky') show('sky'); map.setCenter(p); if (drawn) drawn.open(p, pano.getPov().heading); $('#here').hidden = true; say('Google has no street photo near there, so this is the view from above.'); return; }
   pano.setPano(d.location.pano); setPov({ heading: p.h ?? google.maps.geometry.spherical.computeHeading(d.location.latLng, p), pitch: 2 }); if (big !== 'street') show('street'); if (p.n) card(p.n, when(d) || p.p);
 }
@@ -164,11 +170,11 @@ let last = 0; function tick(now) {
   if (big === 'sky') { if (far < .12) return; if (layer === 'drawn' && drawn) drawn.slide(x, y, dt); else map.panBy(x * 420 * dt, -y * 420 * dt); return; }
   if (closer(x, y, dt, now)) return;
   const v = pano.getPov(); let h = v.heading; const s = steer(links(), h, x, y, dir);
-  if (s.turn) { dir = face = undefined; stopped = false; h += Math.sign(s.turn) * Math.max(0, Math.abs(s.turn) - .18) * 105 * dt / (1 + (pano.getZoom() || 0) * .8); }      // sideways only turns you
+  if (s.turn) { dir = face = undefined; stopped = false; h += Math.sign(s.turn) * Math.max(0, Math.abs(s.turn) - .18) * 105 * dt / (1 + inBy * .8); }      // sideways only turns you
   else if (face !== undefined) { const d = wrap(face - h); if (Math.abs(d) < .6) face = undefined; else h += d * Math.min(1, dt * 2.6); }   // the view follows the lane
   if (h !== v.heading) setPov({ heading: h, pitch: v.pitch * (s.go ? 1 - Math.min(1, dt) : 1) });
   if (s.go) { stopped = false; if (!busy && now > hop) { walk(s); hop = now + 1050 - 550 * Math.min(1, far); } }
-  else if (s.blocked && y > 0 && !busy && now > hop) { dir = face = undefined; stopped = false; lean = { a: Math.atan2(x, y) / rad, to: s.want }; if (!closer.told) { closer.told = true; say('No photos from in there, so this is the same photo, closer.', 4200); } }
+  else if (s.blocked && y > 0 && !busy && now > hop) { dir = face = undefined; stopped = false; lean = { a: Math.atan2(x, y) / rad, to: s.want }; if (!inBy) base = pano.getZoom() || 0; if (!closer.told) { closer.told = true; say('No photos from in there, so this is the same photo, closer.', 4200); } }
   else if (s.blocked && !busy && !stopped && now > hop) { dir = undefined; blocked(); }
 }
 
