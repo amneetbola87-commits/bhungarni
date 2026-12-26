@@ -123,9 +123,9 @@ function closer(x, y, dt, now) {
   if (y < -.3 && Math.abs(x) < -y && inBy > 0) { inBy = Math.max(0, inBy - dt * 1.9); pano.setZoom(base + inBy); hop = now + 450; stopped = true; $('#here').hidden = true; return true; }   // pulling back steps out of the photo first
   return false;
 }
-const out = () => { if (inBy) pano.setZoom(base); inBy = 0; lean = null; };   // back to the zoom Google gave
+const out = () => { if (inBy) pano.setZoom(base); inBy = 0; lean = null; };   // back to the zoom you had: Google keeps a zoom from photo to photo
 const setPov = v => pano.setPov(v);
-function walk(s) { if ($('#here').dataset.kind === 'stop') $('#here').hidden = true; busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; inBy = 0; lean = null; pano.setPano(s.go); }
+function walk(s) { if ($('#here').dataset.kind === 'stop') $('#here').hidden = true; busy = true; clearTimeout(walk.t); walk.t = setTimeout(() => busy = false, 2500); dir = s.heading; face = s.back ? undefined : s.heading; out(); pano.setPano(s.go); }
 function blocked(close) {
   stopped = true; const h = pano.getPov().heading, l = links().sort((a, b) => Math.abs(wrap(a.heading - h)) - Math.abs(wrap(b.heading - h)))[0]; $('#hint').hidden = true;
   $('#dots').classList.remove('ask'); void $('#dots').offsetWidth; $('#dots').classList.add('ask');
