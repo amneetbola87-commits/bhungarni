@@ -90,7 +90,7 @@ function overView() { const at = pano.getPosition(); if (!at) return; if (overHo
 let overHome = false;      // the view from above stays on our house until you leave it
 function goHome() { closeSheet(); overHome = true; show('sky'); card('Our house', 'ਸਾਡਾ ਘਰ', [['See the street photo', () => go({ ...home })], ['Not the right house?', () => { $('#here').hidden = true; say('Tap the right house, then "This is our house".', 6000); }]], 0); }
 const nearHome = h => { const at = home && pano.getPosition(); if (!at) return false; const g = google.maps.geometry.spherical, q = new google.maps.LatLng(home); return g.computeDistanceBetween(at, q) < 45 && Math.abs(wrap(g.computeHeading(at, q) - h)) < 45; };
-const sayAbove = () => overHome && home ? $('#hint').hidden = true :  say(layer === 'photo' ? "Google's satellite photo. Drag to move, pinch to zoom, tap any house. Blue lanes can be walked." : drawn ? 'Drawn from maps. Colours and heights are a guess. Tap any house.' : 'The drawn village is still loading.', 6200);
+const sayAbove = () => overHome && home ? $('#hint').hidden = true :  say(layer === 'photo' ? "Google's satellite photo, with its street and shop names. Drag, pinch, tap any house. Blue lanes can be walked." : drawn ? 'Drawn from maps. Colours and heights are a guess. Tap any house.' : 'The drawn village is still loading.', 6200);
 function loadDrawn() { if (drawnState !== 'none') return; drawnState = 'loading'; const f = document.createElement('iframe'); f.id = 'drawn'; f.title = 'The village drawn from above'; f.src = './drawn/index.html'; $('#sky').append(f); }
 window.drawnReady = d => { drawn = d; drawnState = 'ready'; drawn.big(big === 'sky'); you(); if (home) drawn.home(home); overView(); paintLayer(); if (big === 'sky' && layer === 'drawn') sayAbove(); };
 window.drawnFailed = () => { drawnState = 'failed'; drawn = null; layer = 'photo'; const f = $('#drawn'); if (f) f.remove(); paintLayer(); if (big === 'sky') say('The drawn village does not open on this phone, so this is the satellite photo.'); };
@@ -105,6 +105,7 @@ function show(v, far = 0) {
   map.setOptions({ gestureHandling: v === 'sky' ? 'greedy' : 'none', keyboardShortcuts: v === 'sky' }); cover.setMap(v === 'sky' ? map : null);
   map.setZoom(v === 'sky' ? 20 : 19); if (drawn) drawn.big(v === 'sky'); if (v === 'sky' && layer === 'drawn') loadDrawn(); overView(); paintLayer();
   if (v === 'sky') sayAbove(); else say(HOW, 5600);
+  if (window.ronak) ronak.view();
 }
 const HOW = matchMedia('(pointer: coarse)').matches ? 'Push toward an orange dot to walk. Push sideways to turn.' : 'Arrow up walks, left and right turn. Orange dots show where you can walk.';
 
@@ -156,7 +157,7 @@ function openPlaces() {
   for (const p of [...(home ? [{ n: 'Our house', p: 'ਸਾਡਾ ਘਰ', ...home }] : []), ...PLACES]) { const d = document.createElement('div'); d.className = 'pl'; d.innerHTML = `<div>${p.n}<span class="pa">${p.p}</span></div>`; const add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; d.append(b); }; if (p.n === 'Our house') { add('Above', goHome); add('Street', () => go(p)); } else add('Go', () => go(p)); e.append(d); }
   const n = document.createElement('p'); n.textContent = "Every street picture is Google's own real photo. The walk follows the lanes Google drove. From above, \"Drawn\" is our own drawing from maps (© OpenStreetMap contributors, Microsoft, both ODbL; trees and extra roofs traced from Esri World Imagery): heights, colours and yards are a guess."; e.append(n); e.querySelector('.x').onclick = closeSheet; e.hidden = $('#shade').hidden = false;
 }
-function closeSheet() { $('#places').hidden = $('#shade').hidden = true; }
+function closeSheet() { document.querySelectorAll('.sheet').forEach(s => s.hidden = true); $('#shade').hidden = true; }
 
 // ---------- joystick and keys ----------
 const stick = $('#stick'), knob = $('#knob'), keys = new Set(); let sid = null, jx = 0, jy = 0;
@@ -189,7 +190,7 @@ async function init() {
     const [{ StreetViewPanorama, StreetViewService, StreetViewCoverageLayer }, { Map, OverlayView }] = await Promise.all([google.maps.importLibrary('streetView'), google.maps.importLibrary('maps'), google.maps.importLibrary('geometry')]);
     const s = PLACES[0], first = linked && home.pano ? home : s; svc = new StreetViewService();
     Tag = class extends OverlayView { constructor(at, svg) { super(); this.at = at; this.el = document.createElement('div'); this.el.className = 'me'; this.el.innerHTML = svg; } onAdd() { this.getPanes().floatPane.append(this.el); } draw() { const p = this.getProjection() && this.getProjection().fromLatLngToDivPixel(this.at); if (p) { this.el.style.left = p.x + 'px'; this.el.style.top = p.y + 'px'; } } onRemove() { this.el.remove(); } };
-    map = new Map($('#gmap'), { center: s, zoom: 19, mapTypeId: 'satellite', tilt: 0, disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, maxZoom: 21, minZoom: 15 });
+    map = new Map($('#gmap'), { center: s, zoom: 19, mapTypeId: 'hybrid', tilt: 0, disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, maxZoom: 21, minZoom: 15 });
     // map first: if Google refuses it, the street photo is never asked for
     await new Promise(r => { google.maps.event.addListenerOnce(map, 'tilesloaded', r); setTimeout(r, 4000); });
     if (refused || document.querySelector('#gmap .gm-err-container')) return fail(CLOSED);
@@ -206,6 +207,7 @@ async function init() {
     const photo = () => performance.getEntriesByType('resource').filter(e => /streetviewpixels/.test(e.name)).length >= 4, t0 = Date.now();
     const lift = () => { if (refused) return; if (!photo() && Date.now() - t0 < 9000) return setTimeout(lift, 150); setTimeout(() => { if (refused) return; $('#load').style.opacity = 0; setTimeout(() => { if (!refused) $('#load').hidden = true; if (!refused && layer === 'drawn') setTimeout(loadDrawn, 1500); }, 650); }, 400); };
     setTimeout(lift, 300);
+    if (window.ronak) ronak.start();
     window.village = { pano, map, links, go, show, setLayer, state: () => ({ big, layer, drawnState, pano: pano.getPano(), at: pano.getPosition() && pano.getPosition().toUrlValue(6), h: pano.getPov().heading, links: (pano.getLinks() || []).length }) };
   } catch (e) { console.error(e); fail('The village did not open. Check the internet and open the page again.'); }
 }
@@ -214,5 +216,6 @@ if (!window.MAPS_KEY && !window.MAPS_SRC) fail('Almost ready. The real photos ar
 else if (opened() > 40) fail('Closed for today on this phone. The village opens again tomorrow.');
 else { const g = document.createElement('script'); g.src = window.MAPS_SRC || `https://maps.googleapis.com/maps/api/js?key=${window.MAPS_KEY}&v=quarterly&loading=async&callback=init`; g.async = true; g.onerror = () => fail('The village did not open. Check the internet and open the page again.'); document.head.append(g); }
 </script>
+<script src="./ronak.js"></script>
 </body>
 </html>
