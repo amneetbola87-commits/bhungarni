@@ -143,7 +143,7 @@
   function start() {
     if (started) return; started = true;
     const b = el('button', '', 'Childhood'); b.id = 'bRonak'; b.onclick = openSheet; $('#top').insertBefore(b, $('#bPlaces'));
-    pano.addListener('pano_changed', () => { drawKids(); near(); setTimeout(atShop, 900); }); addEventListener('resize', drawKids);
+    pano.addListener('pano_changed', () => { drawKids(); setTimeout(atShop, 900); }); pano.addListener('position_changed', near);   // the place arrives a moment after the photo addEventListener('resize', drawKids);
     if (st.kirtan || st.sounds) addEventListener('pointerdown', sound, { once: true });
     drawKids();
   }
