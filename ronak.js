@@ -1,10 +1,9 @@
 // Childhood touches (ਰੌਣਕ) on top of the real photo walk. Everything here is made up for fun and says so:
-// kirtan and village sounds are made by the page itself (no recording is used), the kids are drawn, the shop takes pretend money.
+// kirtan and village sounds are made by the page itself (no recording is used), and the kids are drawn.
 // Uses the page's own helpers: $, store, PLACES, pano, say, card, go, closeSheet.
 (() => {
-  const KEY = 'bhungarni-ronak', st = Object.assign({ kirtan: false, sounds: false, kids: false, paise: 50, bag: {}, kite: false }, store.get(KEY) || {}), save = () => store.set(KEY, st);
-  const GURDWARA = PLACES[0], SHOP = { n: 'The pind shop', p: 'ਪਿੰਡ ਦੀ ਹੱਟੀ', lat: 31.366468, lng: 75.858554, h: 235, pano: 'TK9ZTgEcu77uI9lJm_z2tQ' };
-  PLACES.splice(1, 0, SHOP);
+  const KEY = 'bhungarni-ronak', st = Object.assign({ kirtan: false, sounds: false, kids: false }, store.get(KEY) || {}), save = () => store.set(KEY, st);
+  const GURDWARA = PLACES[0];
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   document.head.append(el('style', '', `
 #kids{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}#kids svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
@@ -15,12 +14,7 @@
 @keyframes k-rope{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-1)}}@keyframes k-roll{0%{transform:translateX(0);opacity:1}70%{transform:translateX(58px);opacity:1}100%{transform:translateX(58px);opacity:0}}@keyframes k-wave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
 @media (prefers-reduced-motion:reduce){#kids *{animation:none!important}}
 .rk{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.rk div{flex:1;font-weight:650;line-height:1.22}.rk span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
-.rk button,.rk a{min-height:46px;min-width:74px;border-radius:12px;padding:0 16px;background:var(--saf2);font-weight:650;font-size:15px;display:grid;place-content:center;color:var(--ink);text-decoration:none;text-align:center}.rk button[aria-pressed=true],.rk button.go{background:var(--saf);color:#fff}
-#shop .sk{display:flex;gap:12px;align-items:flex-end;margin:4px 40px 10px 0}#shop .sk svg{width:84px;height:84px;flex:none}#shop .say{position:relative;background:var(--saf2);border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:19px;font-weight:650;line-height:1.25}#shop .say span{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:2px}
-#shop .purse{display:flex;align-items:center;gap:10px;font-weight:650;margin:0 0 10px}#shop .purse b{font-size:22px;color:#9a4a04}#shop .purse span{flex:1;line-height:1.2}#shop .purse small{display:block;font-weight:500;color:var(--soft);font-size:13px}#shop .purse button{min-height:46px;border-radius:12px;padding:4px 14px;background:var(--saf2);font-weight:650;font-size:14px;line-height:1.15}
-#shop .items{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#shop .items button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 2px 7px;line-height:1.15;font-weight:650;font-size:14px;min-height:96px}#shop .items i{display:block;font-style:normal;font-size:30px;line-height:1.1}#shop .items span{display:block;font-size:12px;font-weight:500;color:var(--soft)}#shop .items em{display:block;font-style:normal;font-size:13px;color:#9a4a04}#shop .items button:active{background:var(--saf2)}
-#shop .bag{margin:12px 0 0;font-weight:650;min-height:30px}#shop .bag i{font-style:normal;font-size:22px;margin-right:8px;white-space:nowrap}
-@media (max-width:360px){#shop .items{grid-template-columns:repeat(3,1fr)}}`));
+.rk button,.rk a{min-height:46px;min-width:74px;border-radius:12px;padding:0 16px;background:var(--saf2);font-weight:650;font-size:15px;display:grid;place-content:center;color:var(--ink);text-decoration:none;text-align:center}.rk button[aria-pressed=true],.rk button.go{background:var(--saf);color:#fff}`));
 
   // ---------- sound: made here, note by note; no recording ----------
   let ac, master, kg, kf, sg, meter, timer = 0, beat = 0, nextT = 0, nextBird = 0, nextKoel = 0, nextBell = 0, noise;
@@ -66,7 +60,6 @@
       if (now > nextBell) { for (const dt of [0, .18, .5, .68]) for (const [f, v] of [[2093, .06], [3136, .04], [4186, .02]]) tone(sg, 'sine', f, 0, now + .1 + dt, .5, v); nextBell = now + 25 + Math.random() * 40; }   // a cycle bell
     }
   }
-  const coin = () => { if (audio()) for (const [f, d] of [[1975, 0], [2637, .07]]) tone(sg, 'triangle', f, 0, ac.currentTime + d, .35, .12); };
   // the kirtan is loud by the gurdwara and faint at the far end of the pind
   function near() { if (!ac) return; let d = 400; try { d = google.maps.geometry.spherical.computeDistanceBetween(pano.getPosition(), new google.maps.LatLng(GURDWARA)); } catch { } kg.gain.setTargetAtTime(st.kirtan ? Math.max(.1, .55 * 60 / Math.max(60, d)) : 0, ac.currentTime, .6); kf.frequency.setTargetAtTime(d < 80 ? 3200 : d < 250 ? 1800 : 1100, ac.currentTime, .6); }
   function sound() { const on = st.kirtan || st.sounds; if (on && audio()) { if (!timer) { nextBird = ac.currentTime + 1; nextKoel = ac.currentTime + 6; nextBell = ac.currentTime + 14; timer = setInterval(pump, 120); } } else if (!on && timer) { clearInterval(timer); timer = 0; } near(); }
@@ -102,8 +95,8 @@
     const on = st.kids && big === 'street'; kids.hidden = !on; if (!on) { kids.textContent = ''; return; }
     const W = innerWidth, H = innerHeight, s = Math.min(1.7, Math.max(1.1, H / 520)), y = Math.round(H * (H < 520 ? .2 : .42)), id = (pano.getPano && pano.getPano()) || '';
     let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const names = Object.keys(SCENES), main = names[h % 4], show = [main];
-    if (st.kite && main !== 'kite') show.push('kite'); else if (h % 3 === 0 && main !== 'tyre') show.push('tyre');
-    kids.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${show.map(n => SCENES[n](W, H, s, n === 'kite' && main !== 'kite' ? y - 30 * s : y)).join('')}</svg>`;
+    if (h % 3 === 0 && main !== 'tyre') show.push('tyre');
+    kids.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${show.map(n => SCENES[n](W, H, s, y)).join('')}</svg>`;
   }
 
   // ---------- the sheet with the switches ----------
@@ -115,38 +108,20 @@
     row('Kirtan', 'ਕੀਰਤਨ', 'Harmonium and tabla, louder near the gurdwara', st.kirtan ? 'On' : 'Off', st.kirtan, flip('kirtan'));
     row('Village sounds', 'ਪਿੰਡ ਦੀਆਂ ਆਵਾਜ਼ਾਂ', 'Birds, a koel, a cycle bell', st.sounds ? 'On' : 'Off', st.sounds, flip('sounds'));
     row('Kids playing', 'ਬੱਚੇ ਖੇਡਦੇ', 'Drawn kids in the street: kites, marbles, a tyre, a skipping rope', st.kids ? 'On' : 'Off', st.kids, flip('kids'));
-    row('The pind shop', 'ਪਿੰਡ ਦੀ ਹੱਟੀ', 'Walk to the real shop and buy something', 'Go', null, () => { closeSheet(); go(SHOP); }, 'go');
     const live = el('div', 'rk', '<div>Real live kirtan<span>Sri Harmandir Sahib on SikhNet Radio. It opens beside this page: press play there, then come back.</span></div><a href="https://play.sikhnet.com/radio/channel50" target="_blank" rel="noopener">Open</a>'); live.querySelector('a').onclick = () => { if (st.kirtan) { st.kirtan = false; save(); sound(); } closeSheet(); }; sheet.append(live);
-    sheet.append(el('p', '', 'The street photos are real. The kirtan and sounds are made by this page, and the kids and the shop are pretend, just for fun.'));
+    sheet.append(el('p', '', 'The street photos are real. The kirtan and sounds are made by this page, and the kids are drawn, just for fun.'));
     sheet.querySelector('.x').onclick = closeSheet; sheet.hidden = $('#shade').hidden = false;
   }
-
-  // ---------- the shop: pretend money, a shopkeeper who talks Punjabi ----------
-  const ITEMS = [['🍬', 'ਟੌਫ਼ੀ', 'Toffee', 5], ['🔵', 'ਬੰਟੇ', 'Marbles', 10], ['🪁', 'ਪਤੰਗ', 'Kite', 15], ['🍦', 'ਕੁਲਫ਼ੀ', 'Kulfi', 10], ['🥜', 'ਮੂੰਗਫਲੀ', 'Peanuts', 10], ['🍾', 'ਬੰਟੇ ਵਾਲਾ ਸੋਡਾ', 'Banta soda', 25], ['🍘', 'ਗੱਚਕ', 'Gachak', 10], ['🌀', 'ਲਾਟੂ', 'Spinning top', 20]];
-  const SAID = { hello: ['ਆ ਜਾ ਪੁੱਤ! ਕੀ ਲੈਣਾ ਏ?', 'Come in, son! What will you have?'], sold: [['ਆਹ ਲੈ ਪੁੱਤ।', 'Here you go, son.'], ['ਹੋਰ ਕੁਝ ਚਾਹੀਦਾ?', 'Anything else?'], ['ਸ਼ਾਬਾਸ਼! ਘਰ ਸਿੱਧਾ ਜਾਈਂ।', 'Good lad! Go straight home.']], short: ['ਪੈਸੇ ਘੱਟ ਨੇ ਪੁੱਤ। ਬੇਬੇ ਤੋਂ ਹੋਰ ਲੈ ਆ।', 'Not enough money, son. Get some more from Bebe.'], bebe: ['ਬੇਬੇ: ਆਹ ਲੈ ਅਠਿਆਨੀ। ਸਾਰੀ ਨਾ ਖ਼ਰਚੀਂ!', 'Bebe: Here is an eight-anna coin. Do not spend it all!'], kite: ['ਪਤੰਗ ਬਾਹਰ ਉਡਾਈਂ, ਕੋਠੇ ਤੋਂ ਨਹੀਂ!', 'Fly the kite outside, not from the roof!'] };
-  const UNCLE = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect x="6" y="62" width="72" height="22" rx="4" fill="#8a5a33"/><path d="M18 84V64q0-14 24-14t24 14v20z" fill="#f4efe6"/><circle cx="42" cy="34" r="17" fill="#c98d5e"/><path d="M24 30q0-22 18-22t18 22q-9-8-18-8t-18 8z" fill="#2456a6"/><path d="M27 22q15-12 30 0" stroke="#3d7fd0" stroke-width="3" fill="none"/><path d="M26 38q2 20 16 20t16-20q-6 6-16 6t-16-6z" fill="#e9e4da"/><circle cx="36" cy="33" r="2" fill="#221"/><circle cx="48" cy="33" r="2" fill="#221"/><path d="M36 43q6 4 12 0" stroke="#7a4a2a" stroke-width="2" fill="none" stroke-linecap="round"/><g fill="#d9690b"><rect x="10" y="52" width="10" height="12" rx="3"/><rect x="64" y="52" width="10" height="12" rx="3"/></g></svg>';
-  const shop = el('div', 'sheet'); shop.id = 'shop'; shop.hidden = true; shop.setAttribute('role', 'dialog'); shop.setAttribute('aria-label', 'The pind shop'); $('#ui').append(shop);
-  function speak(pa) { try { const y = window.speechSynthesis, v = y && y.getVoices().find(v => /^pa/i.test(v.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(pa.replace(/^ਬੇਬੇ: /, '')); u.voice = v; u.lang = v.lang; u.rate = .9; y.cancel(); y.speak(u); } catch { } }
-  function tell([pa, en]) { const s = shop.querySelector('.say'); s.textContent = pa; s.append(el('span', '', en)); speak(pa); }
-  function purse() { shop.querySelector('.purse b').textContent = st.paise; const b = shop.querySelector('.bag'); b.textContent = ''; const have = ITEMS.filter(i => st.bag[i[2]]); b.append(have.length ? 'ਝੋਲਾ · Your bag: ' : ''); for (const i of have) b.append(el('i', '', i[0] + '×' + st.bag[i[2]])); }
-  function openShop() {
-    closeSheet(); $('#here').hidden = true;
-    shop.innerHTML = `<button class="x" aria-label="Close">×</button><div class="sk">${UNCLE}<div class="say"></div></div><div class="purse"><span>ਜੇਬ ਵਿੱਚ <b></b> ਪੈਸੇ<small>Paise in your pocket</small></span><button>ਬੇਬੇ ਤੋਂ ਪੈਸੇ ਮੰਗੋ<br>Ask Bebe for money</button></div><div class="items"></div><div class="bag"></div><p>Pretend money, just for fun. Nothing is really bought.</p>`;
-    for (const it of ITEMS) { const [e, pa, en, cost] = it, b = el('button', '', `<i>${e}</i>${pa}<span>${en}</span><em>${cost} ਪੈਸੇ</em>`); b.onclick = () => { if (st.paise < cost) return tell(SAID.short); st.paise -= cost; st.bag[en] = (st.bag[en] || 0) + 1; if (en === 'Kite') st.kite = true; save(); coin(); purse(); tell(en === 'Kite' ? SAID.kite : SAID.sold[Math.floor(Math.random() * SAID.sold.length)]); }; shop.querySelector('.items').append(b); }
-    shop.querySelector('.purse button').onclick = () => { st.paise += 50; save(); coin(); purse(); tell(SAID.bebe); };
-    shop.querySelector('.x').onclick = () => { closeSheet(); if (st.kite) { st.kids = true; save(); drawKids(); say('Your kite is up. Look at the sky.', 5000); } };
-    purse(); tell(SAID.hello); shop.hidden = $('#shade').hidden = false;
-  }
-  const atShop = () => { if (pano.getPano() === SHOP.pano && big === 'street' && $('#shade').hidden) card(SHOP.n, 'ਪਿੰਡ ਦੀ ਹੱਟੀ. A real shop; the shopping is pretend.', [['Step inside · ਅੰਦਰ ਜਾਓ', openShop, true]], 0); };
 
   let started = false;
   function start() {
     if (started) return; started = true;
     const b = el('button', '', 'Childhood'); b.id = 'bRonak'; b.onclick = openSheet; $('#top').insertBefore(b, $('#bPlaces'));
-    pano.addListener('pano_changed', () => { drawKids(); setTimeout(atShop, 900); }); pano.addListener('position_changed', near);   // the place arrives a moment after the photo addEventListener('resize', drawKids);
+    pano.addListener('pano_changed', drawKids); pano.addListener('position_changed', near);   // the place arrives a moment after the photo
+    addEventListener('resize', drawKids);
     if (st.kirtan || st.sounds) addEventListener('pointerdown', sound, { once: true });
     drawKids();
   }
-  window.ronak = { start, view: drawKids, shop: openShop, sheet: openSheet, state: () => ({ ...st, audio: ac ? ac.state : 'none', kirtanGain: kg ? +kg.gain.value.toFixed(3) : 0, level: (() => { if (!meter) return 0; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); return +Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length).toFixed(4); })(), kids: kids.querySelectorAll('svg > g').length }) };
+  window.ronak = { start, view: drawKids, sheet: openSheet, state: () => ({ ...st, audio: ac ? ac.state : 'none', kirtanGain: kg ? +kg.gain.value.toFixed(3) : 0, level: (() => { if (!meter) return 0; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); return +Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length).toFixed(4); })(), kids: kids.querySelectorAll('svg > g').length }) };
   if (window.village) start();
 })();

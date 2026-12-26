@@ -8,4 +8,4 @@ The drawn village (folder `drawn`): lanes and canal © OpenStreetMap contributor
 
 ## Childhood touches
 
-The "Childhood" button adds things on top of the real photos, all made up for fun and said so on the page: kirtan-like harmonium and tabla and village sounds made in the browser note by note (no recording is used), drawn kids playing in the street, and a shop with pretend money. The names on the view from above are Google's own map labels.
+The "Childhood" button adds things on top of the real photos, all made up for fun and said so on the page: kirtan-like harmonium and tabla and village sounds made in the browser note by note (no recording is used), and drawn kids playing in the street. The names on the view from above are Google's own map labels.
